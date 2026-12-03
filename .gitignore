@@ -1,4 +1,5 @@
 build/
+build_switch2/
 *.nro
 *.nacp
 *.elf

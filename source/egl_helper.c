@@ -11,6 +11,15 @@
 #include "util.h"
 #include "error.h"
 
+#ifdef __SWITCH2__
+// the Switch 2's Mesa has no OpenGL ES 1: the fixed-function renderer runs on a GL compatibility context
+#define GLES1_EGL_API EGL_OPENGL_API
+#define GLES1_EGL_BIT EGL_OPENGL_BIT
+#else
+#define GLES1_EGL_API EGL_OPENGL_ES_API
+#define GLES1_EGL_BIT EGL_OPENGL_ES_BIT
+#endif
+
 static EGLDisplay s_display = EGL_NO_DISPLAY;
 static EGLContext s_context = EGL_NO_CONTEXT;
 static EGLSurface s_surface = EGL_NO_SURFACE;
@@ -28,13 +37,13 @@ void egl_init(int w, int h) {
   if (!eglInitialize(s_display, NULL, NULL))
     fatal_error("egl: eglInitialize failed: 0x%x", eglGetError());
 
-  if (!eglBindAPI(EGL_OPENGL_ES_API))
+  if (!eglBindAPI(GLES1_EGL_API))
     fatal_error("egl: eglBindAPI failed: 0x%x", eglGetError());
 
   // Swordigo is a fixed-function ES1 renderer; request an ES1-capable config
   // with a 24/8 depth-stencil (the engine uses depth test + stencil masks)
   const EGLint cfg_attr[] = {
-    EGL_RENDERABLE_TYPE, EGL_OPENGL_ES_BIT,
+    EGL_RENDERABLE_TYPE, GLES1_EGL_BIT,
     EGL_SURFACE_TYPE,    EGL_WINDOW_BIT,
     EGL_RED_SIZE,        8,
     EGL_GREEN_SIZE,      8,
@@ -55,6 +64,9 @@ void egl_init(int w, int h) {
 
   const EGLint ctx_attr[] = {
     EGL_CONTEXT_CLIENT_VERSION, 1, // OpenGL ES 1.x
+#ifdef __SWITCH2__
+    EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT,
+#endif
     EGL_NONE
   };
   s_context = eglCreateContext(s_display, config, EGL_NO_CONTEXT, ctx_attr);

@@ -367,6 +367,16 @@ static int AAsset_openFileDescriptor_fake(void *asset, off_t *out_start, off_t *
 // Vita port); the rest of the API is the native openal-soft.
 // ---------------------------------------------------------------------------
 
+#ifdef __SWITCH2__
+// desktop GL has no ETC1 format, but ETC1 data is valid ETC2 RGB8
+static void glCompressedTexImage2D_etc2(GLenum target, GLint level, GLenum internalformat, GLsizei width,
+                                        GLsizei height, GLint border, GLsizei size, const void *data) {
+  if (internalformat == 0x8D64) // GL_ETC1_RGB8_OES
+    internalformat = 0x9274;    // GL_COMPRESSED_RGB8_ETC2
+  glCompressedTexImage2D(target, level, internalformat, width, height, border, size, data);
+}
+#endif
+
 static ALCdevice *g_al_device = NULL;
 static ALCcontext *g_al_context = NULL;
 static int g_al_active = 0;
@@ -636,7 +646,11 @@ DynLibFunction dynlib_functions[] = {
   { "glColor4ub", (uintptr_t)&glColor4ub },
   { "glColorMask", (uintptr_t)&glColorMask },
   { "glColorPointer", (uintptr_t)&glColorPointer },
+#ifdef __SWITCH2__
+  { "glCompressedTexImage2D", (uintptr_t)&glCompressedTexImage2D_etc2 },
+#else
   { "glCompressedTexImage2D", (uintptr_t)&glCompressedTexImage2D },
+#endif
   { "glCullFace", (uintptr_t)&glCullFace },
   { "glDeleteBuffers", (uintptr_t)&glDeleteBuffers },
   { "glDeleteTextures", (uintptr_t)&glDeleteTextures },

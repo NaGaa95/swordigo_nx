@@ -12,8 +12,8 @@
 #define SO_NAME   "libswordigo.so"
 #define LOG_NAME  "debug.log"
 
-// newlib heap reserved before the .so load zone
-#define MEMORY_MB 384
+// the .so load zone; the rest of the heap is the newlib heap (see __libnx_initheap)
+#define SO_ZONE_MB 64
 
 // enable per-line on-SD logging via debugPrintf (slow); only when chasing a bug
 // #define DEBUG_LOG 1

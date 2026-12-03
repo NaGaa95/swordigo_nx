@@ -27,6 +27,7 @@
 #include "jni_fake.h"
 #include "egl_helper.h"
 #include "music_player.h"
+#include "nx2_platform.h"
 
 so_module game_mod;
 
@@ -113,7 +114,7 @@ static void install_game_overlay_hooks(void) {
 }
 
 // ---------------------------------------------------------------------------
-// heap: hand newlib a fixed slice and leave the rest for the .so load zone
+// heap: a .so load zone at the end, the rest for newlib
 // ---------------------------------------------------------------------------
 
 static void *heap_so_base = NULL;
@@ -141,7 +142,9 @@ void __libnx_initheap(void) {
 
   extern char *fake_heap_start;
   extern char *fake_heap_end;
-  fake_heap_size  = umin(size, (size_t)MEMORY_MB * 1024 * 1024);
+  // Mesa's GPU memory (the window's buffers included) comes from this heap too:
+  // it gets all but the .so load zone
+  fake_heap_size  = size > (size_t)SO_ZONE_MB * 2 * 1024 * 1024 ? size - (size_t)SO_ZONE_MB * 1024 * 1024 : size / 2;
   fake_heap_start = (char *)addr;
   fake_heap_end   = (char *)addr + fake_heap_size;
 
@@ -151,6 +154,10 @@ void __libnx_initheap(void) {
 }
 
 static void check_syscalls(void) {
+#ifdef __SWITCH2__
+  if (!nx2CanMapCode())
+    fatal_error("Code mapping is unavailable.\nStart kaiHEN's Homebrew Menu by holding R while launching a game.");
+#else
   if (!envIsSyscallHinted(0x77))
     fatal_error("svcMapProcessCodeMemory is unavailable.\nUse a game override (hold R) or a forwarder.");
   if (!envIsSyscallHinted(0x78))
@@ -159,6 +166,7 @@ static void check_syscalls(void) {
     fatal_error("svcSetProcessMemoryPermission is unavailable.");
   if (envGetOwnProcessHandle() == INVALID_HANDLE)
     fatal_error("Own process handle is unavailable.");
+#endif
 }
 
 static void check_data(void) {
@@ -174,11 +182,15 @@ static void check_data(void) {
 }
 
 static void set_screen_size(void) {
+#ifdef __SWITCH2__
+  nx2ModeSize(&screen_width, &screen_height);
+#else
   if (appletGetOperationMode() == AppletOperationMode_Console) {
     screen_width = 1920; screen_height = 1080;
   } else {
     screen_width = 1280; screen_height = 720;
   }
+#endif
 }
 
 // ---------------------------------------------------------------------------
